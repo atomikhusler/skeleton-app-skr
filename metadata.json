@@ -1,0 +1,6 @@
+{
+  "name": "Skeleton",
+  "description": "Native Android Skeleton v1.0 foundation built with Kotlin, Jetpack Compose, and Material 3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
