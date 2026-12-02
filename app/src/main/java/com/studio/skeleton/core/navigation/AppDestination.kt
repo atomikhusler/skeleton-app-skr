@@ -33,3 +33,6 @@ data object SettingsRoute : AppDestination {
     override val unselectedIcon: ImageVector get() = Icons.Outlined.Settings
     override val testTag: String get() = "nav_settings"
 }
+
+@Serializable
+data object OnboardingRoute

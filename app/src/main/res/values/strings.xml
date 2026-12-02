@@ -10,4 +10,100 @@
     <string name="home_placeholder_subtitle">Your workspace is ready.</string>
     <string name="settings_placeholder_subtitle">App preferences will appear here.</string>
     <string name="cd_open_navigation_drawer">Open navigation menu</string>
+    <string name="example_screen_title">Items</string>
+    <string name="example_items_count">%1$d saved</string>
+    <string name="example_empty_title">No items yet</string>
+    <string name="example_empty_subtitle">Add your first item to test offline-first local storage.</string>
+    <string name="example_add_action">Add item</string>
+    <string name="example_dialog_title">New item</string>
+    <string name="example_dialog_input_label">Title</string>
+    <string name="example_dialog_input_placeholder">Enter a short title</string>
+    <string name="example_dialog_confirm">Save</string>
+    <string name="example_dialog_cancel">Cancel</string>
+    <string name="cd_add_item">Add item</string>
+    <string name="cd_delete_item">Delete %1$s</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_slide_1_title">Private, offline-first by design</string>
+    <string name="onboarding_slide_1_subtitle">Your data stays on your device with fast local storage and no account required.</string>
+    <string name="onboarding_slide_2_title">Crafted for Pure AMOLED clarity</string>
+    <string name="onboarding_slide_2_subtitle">Crisp typography, tonal surfaces, and smooth motion tailored to light or black displays.</string>
+    <string name="onboarding_slide_3_title">Portable backups in one tap</string>
+    <string name="onboarding_slide_3_subtitle">Export or restore your entire workspace anytime as a clean JSON file.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="settings_dynamic_color_title">Material You color</string>
+    <string name="settings_dynamic_color_subtitle">Match accent colors to your wallpaper</string>
+    <string name="settings_dynamic_color_unavailable">Requires Android 12 or higher</string>
+    <string name="settings_haptics_title">Haptic feedback</string>
+    <string name="settings_haptics_subtitle">Subtle tactile responses on actions</string>
+
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_title">App language</string>
+    <string name="settings_language_system_subtitle">Open system language settings</string>
+    <string name="settings_language_dialog_title">Choose language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_hindi">हिन्दी (Hindi)</string>
+    <string name="settings_language_odia">ଓଡ଼ିଆ (Odia)</string>
+
+    <string name="settings_section_backup">Backup &amp; Restore</string>
+    <string name="settings_backup_last_never">Last backup: Never</string>
+    <string name="settings_backup_last_format">Last backup: %1$s</string>
+    <string name="settings_backup_export">Export JSON</string>
+    <string name="settings_backup_import">Import JSON</string>
+    <string name="settings_backup_export_success">Backup saved successfully.</string>
+    <string name="settings_backup_export_error">Could not save backup file.</string>
+    <string name="settings_backup_import_success">Backup restored successfully.</string>
+    <string name="settings_backup_import_error">Could not read or validate backup file.</string>
+    <string name="settings_import_confirm_title">Restore from backup?</string>
+    <string name="settings_import_confirm_message">Importing this JSON file will replace existing saved items with the backup contents.</string>
+    <string name="settings_import_confirm_action">Restore</string>
+
+    <string name="settings_section_about">About &amp; Legal</string>
+    <string name="settings_version_format">Version %1$s</string>
+    <string name="settings_support_button">Support development</string>
+    <string name="settings_support_dialog_title">Support development</string>
+    <string name="settings_support_not_configured">Thank you for wanting to support this app. No donation link has been configured yet.</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="settings_privacy_policy_body">This app is built offline-first. All records and preferences are stored locally on your device. No analytics, tracking SDKs, or cloud uploads are performed without your explicit action when exporting a backup file.</string>
+    <string name="settings_terms">Terms of Use</string>
+    <string name="settings_terms_body">This software is provided as-is for personal use. You remain solely responsible for maintaining backups of your local data.</string>
+    <string name="settings_licenses">Open-Source Licenses</string>
+    <string name="settings_licenses_body">Built with Kotlin, Jetpack Compose, Material 3, AndroidX Navigation, Room, DataStore, and Kotlinx Serialization under the Apache License 2.0.</string>
+    <string name="settings_send_feedback">Send Feedback</string>
+    <string name="settings_send_feedback_subtitle">Share diagnostics and suggestions via email</string>
+    <string name="settings_feedback_subject">%1$s Feedback (v%2$s)</string>
+    <string name="settings_feedback_body">App version: %1$s\nAndroid: %2$s (API %3$d)\nDevice: %4$s\n\nFeedback:\n</string>
+    <string name="settings_feedback_no_email_app">No email app found on this device.</string>
+    <string name="settings_open_link">Open link</string>
+    <string name="settings_dialog_close">Close</string>
+    <string name="settings_dialog_cancel">Cancel</string>
+
+    <!-- Debug Panel -->
+    <string name="debug_panel_title">Developer Tools</string>
+    <string name="debug_panel_subtitle">Debug-only actions. Excluded from release builds.</string>
+    <string name="debug_reset_onboarding">Reset Onboarding</string>
+    <string name="debug_reset_onboarding_done">Onboarding reset. Reopen the app to view it.</string>
+    <string name="debug_wipe_db">Wipe Local Room DB</string>
+    <string name="debug_wipe_db_done">Local Room database cleared.</string>
+    <string name="debug_trigger_crash">Trigger Test Crash</string>
+
+    <!-- Crash Shield -->
+    <string name="crash_title">Something unexpected happened</string>
+    <string name="crash_message">The app closed safely to protect your local data. You can copy the diagnostic details or restart cleanly.</string>
+    <string name="crash_copy_details">Copy Error Details</string>
+    <string name="crash_copied_confirmation">Error details copied</string>
+    <string name="crash_restart_app">Restart App</string>
+    <string name="crash_no_details">No diagnostic stack trace available.</string>
+    <string name="crash_clipboard_label">Error details</string>
 </resources>
