@@ -8,9 +8,9 @@ object AppConfig {
     const val primaryBrandColor: String = "#2563EB"
     const val secondaryBrandColor: String = "#0D9488"
 
-    const val enableOnboarding: Boolean = false
+    const val enableOnboarding: Boolean = true
     const val enableSideDrawer: Boolean = false
-    const val defaultAmoledDark: Boolean = false
+    const val defaultAmoledDark: Boolean = true
 
     const val donationUrl: String = ""
     const val privacyPolicyUrl: String = ""

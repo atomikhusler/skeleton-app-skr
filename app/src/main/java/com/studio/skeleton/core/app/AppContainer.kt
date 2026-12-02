@@ -2,7 +2,9 @@ package com.studio.skeleton.core.app
 
 import android.content.Context
 import com.studio.skeleton.core.data.AppDatabase
+import com.studio.skeleton.core.data.PreferencesStore
 import com.studio.skeleton.core.data.SampleItemDao
+import com.studio.skeleton.core.network.ConnectivityObserver
 
 class AppContainer(context: Context) {
     private val appContext: Context = context.applicationContext
@@ -13,5 +15,13 @@ class AppContainer(context: Context) {
 
     val sampleItemDao: SampleItemDao by lazy {
         database.sampleItemDao()
+    }
+
+    val preferencesStore: PreferencesStore by lazy {
+        PreferencesStore(appContext)
+    }
+
+    val connectivityObserver: ConnectivityObserver by lazy {
+        ConnectivityObserver(appContext)
     }
 }

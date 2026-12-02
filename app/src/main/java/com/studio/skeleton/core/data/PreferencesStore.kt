@@ -1,0 +1,59 @@
+package com.studio.skeleton.core.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.studio.skeleton.core.ui.theme.ThemeMode
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+
+private val Context.skeletonDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "skeleton_preferences",
+)
+
+class PreferencesStore(context: Context) {
+    private val dataStore: DataStore<Preferences> = context.applicationContext.skeletonDataStore
+
+    private val safePreferences: Flow<Preferences> = dataStore.data.catch { exception ->
+        if (exception is IOException) {
+            emit(emptyPreferences())
+        } else {
+            throw exception
+        }
+    }
+
+    val themeMode: Flow<ThemeMode> = safePreferences.map { preferences ->
+        val rawValue = preferences[KEY_THEME_MODE]
+        rawValue?.let { stored ->
+            ThemeMode.entries.firstOrNull { it.name == stored }
+        } ?: ThemeMode.SYSTEM
+    }
+
+    val hasCompletedOnboarding: Flow<Boolean> = safePreferences.map { preferences ->
+        preferences[KEY_HAS_COMPLETED_ONBOARDING] ?: false
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode): SafeResult<Unit> = runSafe {
+        dataStore.edit { preferences ->
+            preferences[KEY_THEME_MODE] = mode.name
+        }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean): SafeResult<Unit> = runSafe {
+        dataStore.edit { preferences ->
+            preferences[KEY_HAS_COMPLETED_ONBOARDING] = completed
+        }
+    }
+
+    private companion object {
+        val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        val KEY_HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
+    }
+}
