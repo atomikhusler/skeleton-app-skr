@@ -30,6 +30,7 @@ import com.studio.skeleton.core.app.AppContainer
 import com.studio.skeleton.core.navigation.AppNavHost
 import com.studio.skeleton.core.ui.components.AppScaffold
 import com.studio.skeleton.core.ui.haptics.LocalHapticsEnabled
+import com.studio.skeleton.core.ui.theme.AppAccent
 import com.studio.skeleton.core.ui.theme.AppTheme
 import com.studio.skeleton.core.ui.theme.ThemeMode
 
@@ -52,7 +53,13 @@ class MainActivity : ComponentActivity() {
             }
             val savedThemeMode by appContainer.preferencesStore.themeMode
                 .collectAsStateWithLifecycle(initialValue = defaultTheme)
+            val accentColor by appContainer.preferencesStore.accentColor
+                .collectAsStateWithLifecycle(initialValue = AppAccent.OCEAN_BLUE)
             val useDynamicColor by appContainer.preferencesStore.useDynamicColor
+                .collectAsStateWithLifecycle(initialValue = false)
+            val highContrast by appContainer.preferencesStore.highContrast
+                .collectAsStateWithLifecycle(initialValue = false)
+            val reducedMotion by appContainer.preferencesStore.reducedMotion
                 .collectAsStateWithLifecycle(initialValue = false)
             val hapticsEnabled by appContainer.preferencesStore.hapticsEnabled
                 .collectAsStateWithLifecycle(initialValue = true)
@@ -88,6 +95,9 @@ class MainActivity : ComponentActivity() {
                 AppTheme(
                     themeMode = savedThemeMode,
                     useDynamicColor = useDynamicColor,
+                    accent = accentColor,
+                    highContrast = highContrast,
+                    reducedMotion = reducedMotion,
                 ) {
                     val onboardingDone = hasCompletedOnboarding
                     if (onboardingDone != null) {

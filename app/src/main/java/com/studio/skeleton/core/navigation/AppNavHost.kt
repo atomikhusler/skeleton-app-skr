@@ -12,6 +12,7 @@ import com.studio.skeleton.config.AppConfig
 import com.studio.skeleton.config.FeatureRegistry
 import com.studio.skeleton.core.app.AppContainer
 import com.studio.skeleton.core.ui.motion.AppMotion
+import com.studio.skeleton.core.ui.theme.LocalReducedMotion
 import com.studio.skeleton.core.ui.theme.ThemeMode
 import com.studio.skeleton.features.example.ExampleScreen
 import com.studio.skeleton.features.example.ExampleScreenContent
@@ -29,6 +30,7 @@ fun AppNavHost(
     appContainer: AppContainer? = null,
 ) {
     val scope = rememberCoroutineScope()
+    val reducedMotion = LocalReducedMotion.current
     val defaultTopDestination: Any = FeatureRegistry.topLevelDestinations.firstOrNull() ?: HomeRoute
     val startDestination: Any = if (showOnboarding && AppConfig.enableOnboarding) {
         OnboardingRoute
@@ -40,10 +42,10 @@ fun AppNavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier,
-        enterTransition = AppMotion.enterTransition,
-        exitTransition = AppMotion.exitTransition,
-        popEnterTransition = AppMotion.popEnterTransition,
-        popExitTransition = AppMotion.popExitTransition,
+        enterTransition = AppMotion.enterTransition(reducedMotion),
+        exitTransition = AppMotion.exitTransition(reducedMotion),
+        popEnterTransition = AppMotion.popEnterTransition(reducedMotion),
+        popExitTransition = AppMotion.popExitTransition(reducedMotion),
     ) {
         composable<OnboardingRoute> {
             OnboardingScreen(

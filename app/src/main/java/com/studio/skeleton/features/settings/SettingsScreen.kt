@@ -8,6 +8,8 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,10 +26,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
@@ -55,10 +62,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -69,17 +82,16 @@ import com.studio.skeleton.config.AppConfig
 import com.studio.skeleton.core.app.AppContainer
 import com.studio.skeleton.core.data.SafeResult
 import com.studio.skeleton.core.ui.haptics.rememberAppHaptics
+import com.studio.skeleton.core.ui.theme.AppAccent
 import com.studio.skeleton.core.ui.theme.AppTheme
+import com.studio.skeleton.core.ui.theme.LocalBorderAlpha
 import com.studio.skeleton.core.ui.theme.ThemeMode
 import com.studio.skeleton.debug.DebugPanel
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
 
-private val GroupCardShape = RoundedCornerShape(20.dp)
-private const val CardBorderAlpha = 0.25f
 private const val DefaultBackupFilename = "skeleton-backup.json"
-
 private const val DebugPanelTapThreshold = 7
 
 @Immutable
@@ -99,7 +111,13 @@ fun SettingsScreen(
     val defaultTheme = if (AppConfig.defaultAmoledDark) ThemeMode.AMOLED_DARK else ThemeMode.SYSTEM
     val themeMode by preferencesStore.themeMode
         .collectAsStateWithLifecycle(initialValue = defaultTheme)
+    val accentColor by preferencesStore.accentColor
+        .collectAsStateWithLifecycle(initialValue = AppAccent.OCEAN_BLUE)
     val useDynamicColor by preferencesStore.useDynamicColor
+        .collectAsStateWithLifecycle(initialValue = false)
+    val highContrast by preferencesStore.highContrast
+        .collectAsStateWithLifecycle(initialValue = false)
+    val reducedMotion by preferencesStore.reducedMotion
         .collectAsStateWithLifecycle(initialValue = false)
     val hapticsEnabled by preferencesStore.hapticsEnabled
         .collectAsStateWithLifecycle(initialValue = true)
@@ -162,7 +180,10 @@ fun SettingsScreen(
 
     SettingsScreenContent(
         themeMode = themeMode,
+        accentColor = accentColor,
         useDynamicColor = useDynamicColor,
+        highContrast = highContrast,
+        reducedMotion = reducedMotion,
         hapticsEnabled = hapticsEnabled,
         lastBackupEpochMs = lastBackupEpochMs,
         currentLanguageTag = currentLanguageTag,
@@ -171,9 +192,24 @@ fun SettingsScreen(
             haptics.tap()
             scope.launch { preferencesStore.setThemeMode(selected) }
         },
+        onAccentSelected = { selectedAccent ->
+            haptics.tap()
+            scope.launch {
+                preferencesStore.setAccentColor(selectedAccent)
+                preferencesStore.setUseDynamicColor(false)
+            }
+        },
         onDynamicColorChanged = { enabled ->
             haptics.toggle(enabled)
             scope.launch { preferencesStore.setUseDynamicColor(enabled) }
+        },
+        onHighContrastChanged = { enabled ->
+            haptics.toggle(enabled)
+            scope.launch { preferencesStore.setHighContrast(enabled) }
+        },
+        onReducedMotionChanged = { enabled ->
+            haptics.toggle(enabled)
+            scope.launch { preferencesStore.setReducedMotion(enabled) }
         },
         onHapticsChanged = { enabled ->
             haptics.toggle(enabled)
@@ -321,13 +357,19 @@ fun SettingsScreen(
 @Composable
 internal fun SettingsScreenContent(
     themeMode: ThemeMode,
+    accentColor: AppAccent = AppAccent.OCEAN_BLUE,
     useDynamicColor: Boolean,
+    highContrast: Boolean = false,
+    reducedMotion: Boolean = false,
     hapticsEnabled: Boolean,
     lastBackupEpochMs: Long,
     currentLanguageTag: String?,
     statusFeedback: String?,
     onThemeSelected: (ThemeMode) -> Unit,
+    onAccentSelected: (AppAccent) -> Unit = {},
     onDynamicColorChanged: (Boolean) -> Unit,
+    onHighContrastChanged: (Boolean) -> Unit = {},
+    onReducedMotionChanged: (Boolean) -> Unit = {},
     onHapticsChanged: (Boolean) -> Unit,
     onLanguageClick: () -> Unit,
     onExportClick: () -> Unit,
@@ -340,6 +382,7 @@ internal fun SettingsScreenContent(
     onVersionTap: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val borderAlpha = LocalBorderAlpha.current
     val dynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val dateFormatter = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     val lastBackupLabel = if (lastBackupEpochMs <= 0L) {
@@ -384,11 +427,11 @@ internal fun SettingsScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("settings_status_banner"),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
                         border = BorderStroke(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = CardBorderAlpha),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = borderAlpha),
                         ),
                     ) {
                         Text(
@@ -449,6 +492,14 @@ internal fun SettingsScreenContent(
 
                     SettingsDivider()
 
+                    AccentSwatchPicker(
+                        selectedAccent = accentColor,
+                        isDynamicColorActive = useDynamicColor && dynamicColorSupported,
+                        onAccentSelected = onAccentSelected,
+                    )
+
+                    SettingsDivider()
+
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_dynamic_color_title),
                         subtitle = stringResource(
@@ -462,6 +513,28 @@ internal fun SettingsScreenContent(
                         enabled = dynamicColorSupported,
                         onCheckedChange = onDynamicColorChanged,
                         tag = "settings_dynamic_color_switch",
+                    )
+
+                    SettingsDivider()
+
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_high_contrast_title),
+                        subtitle = stringResource(R.string.settings_high_contrast_subtitle),
+                        checked = highContrast,
+                        enabled = true,
+                        onCheckedChange = onHighContrastChanged,
+                        tag = "settings_high_contrast_switch",
+                    )
+
+                    SettingsDivider()
+
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_reduced_motion_title),
+                        subtitle = stringResource(R.string.settings_reduced_motion_subtitle),
+                        checked = reducedMotion,
+                        enabled = true,
+                        onCheckedChange = onReducedMotionChanged,
+                        tag = "settings_reduced_motion_switch",
                     )
 
                     SettingsDivider()
@@ -648,10 +721,104 @@ internal fun SettingsScreenContent(
 }
 
 @Composable
+private fun AccentSwatchPicker(
+    selectedAccent: AppAccent,
+    isDynamicColorActive: Boolean,
+    onAccentSelected: (AppAccent) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_accent_color_label),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup()
+                .testTag("settings_accent_swatch_row"),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(
+                items = AppAccent.entries,
+                key = { it.name },
+            ) { accent ->
+                val isSelected = !isDynamicColorActive && selectedAccent == accent
+                val label = stringResource(accent.labelRes)
+                val checkTint = if (accent.swatchColor.luminance() > 0.5f) {
+                    Color(0xFF0B0D12)
+                } else {
+                    Color.White
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .selectable(
+                            selected = isSelected,
+                            onClick = { onAccentSelected(accent) },
+                            role = Role.RadioButton,
+                        )
+                        .semantics { contentDescription = label }
+                        .testTag("settings_accent_${accent.name.lowercase()}"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.border(
+                                        width = 2.dp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        shape = CircleShape,
+                                    )
+                                } else {
+                                    Modifier.border(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                            alpha = LocalBorderAlpha.current,
+                                        ),
+                                        shape = CircleShape,
+                                    )
+                                },
+                            )
+                            .padding(3.dp)
+                            .clip(CircleShape)
+                            .background(accent.swatchColor),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = checkTint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsSectionGroup(
     title: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val borderAlpha = LocalBorderAlpha.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -666,12 +833,12 @@ private fun SettingsSectionGroup(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = GroupCardShape,
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = CardBorderAlpha),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = borderAlpha),
             ),
         ) {
             Column(
@@ -781,7 +948,7 @@ private fun SettingsDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
         thickness = 1.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = CardBorderAlpha),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = LocalBorderAlpha.current),
     )
 }
 
@@ -845,13 +1012,19 @@ private fun SettingsAmoledPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             SettingsScreenContent(
                 themeMode = ThemeMode.AMOLED_DARK,
+                accentColor = AppAccent.OCEAN_BLUE,
                 useDynamicColor = false,
+                highContrast = false,
+                reducedMotion = false,
                 hapticsEnabled = true,
                 lastBackupEpochMs = 0L,
                 currentLanguageTag = null,
                 statusFeedback = null,
                 onThemeSelected = {},
+                onAccentSelected = {},
                 onDynamicColorChanged = {},
+                onHighContrastChanged = {},
+                onReducedMotionChanged = {},
                 onHapticsChanged = {},
                 onLanguageClick = {},
                 onExportClick = {},

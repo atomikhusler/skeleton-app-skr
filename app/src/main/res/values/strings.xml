@@ -46,6 +46,17 @@
     <string name="settings_dynamic_color_unavailable">Requires Android 12 or higher</string>
     <string name="settings_haptics_title">Haptic feedback</string>
     <string name="settings_haptics_subtitle">Subtle tactile responses on actions</string>
+    <string name="settings_accent_color_label">Accent color</string>
+    <string name="settings_accent_ocean_blue">Ocean Blue</string>
+    <string name="settings_accent_emerald_mint">Emerald Mint</string>
+    <string name="settings_accent_royal_violet">Royal Violet</string>
+    <string name="settings_accent_warm_coral">Warm Coral</string>
+    <string name="settings_accent_amber_gold">Amber Gold</string>
+    <string name="settings_accent_monochrome">Monochrome</string>
+    <string name="settings_high_contrast_title">High contrast</string>
+    <string name="settings_high_contrast_subtitle">Stronger borders and elevated legibility</string>
+    <string name="settings_reduced_motion_title">Reduced motion (Battery Saver)</string>
+    <string name="settings_reduced_motion_subtitle">Minimize animations for instant transitions</string>
 
     <string name="settings_section_language">Language</string>
     <string name="settings_language_title">App language</string>

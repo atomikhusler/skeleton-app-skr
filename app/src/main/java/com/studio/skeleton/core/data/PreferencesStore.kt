@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.studio.skeleton.config.AppConfig
+import com.studio.skeleton.core.ui.theme.AppAccent
 import com.studio.skeleton.core.ui.theme.ThemeMode
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -41,8 +42,23 @@ class PreferencesStore(context: Context) {
         } ?: defaultThemeMode
     }
 
+    val accentColor: Flow<AppAccent> = safePreferences.map { preferences ->
+        val rawValue = preferences[KEY_ACCENT_COLOR]
+        rawValue?.let { stored ->
+            AppAccent.entries.firstOrNull { it.name == stored }
+        } ?: AppAccent.OCEAN_BLUE
+    }
+
     val useDynamicColor: Flow<Boolean> = safePreferences.map { preferences ->
         preferences[KEY_USE_DYNAMIC_COLOR] ?: false
+    }
+
+    val highContrast: Flow<Boolean> = safePreferences.map { preferences ->
+        preferences[KEY_HIGH_CONTRAST] ?: false
+    }
+
+    val reducedMotion: Flow<Boolean> = safePreferences.map { preferences ->
+        preferences[KEY_REDUCED_MOTION] ?: false
     }
 
     val hapticsEnabled: Flow<Boolean> = safePreferences.map { preferences ->
@@ -63,9 +79,27 @@ class PreferencesStore(context: Context) {
         }
     }
 
+    suspend fun setAccentColor(accent: AppAccent): SafeResult<Unit> = runSafe {
+        dataStore.edit { preferences ->
+            preferences[KEY_ACCENT_COLOR] = accent.name
+        }
+    }
+
     suspend fun setUseDynamicColor(enabled: Boolean): SafeResult<Unit> = runSafe {
         dataStore.edit { preferences ->
             preferences[KEY_USE_DYNAMIC_COLOR] = enabled
+        }
+    }
+
+    suspend fun setHighContrast(enabled: Boolean): SafeResult<Unit> = runSafe {
+        dataStore.edit { preferences ->
+            preferences[KEY_HIGH_CONTRAST] = enabled
+        }
+    }
+
+    suspend fun setReducedMotion(enabled: Boolean): SafeResult<Unit> = runSafe {
+        dataStore.edit { preferences ->
+            preferences[KEY_REDUCED_MOTION] = enabled
         }
     }
 
@@ -89,7 +123,10 @@ class PreferencesStore(context: Context) {
 
     private companion object {
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        val KEY_ACCENT_COLOR = stringPreferencesKey("accent_color")
         val KEY_USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
+        val KEY_HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
+        val KEY_REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
         val KEY_HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val KEY_HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
         val KEY_LAST_BACKUP_EPOCH_MS = longPreferencesKey("last_backup_epoch_ms")
