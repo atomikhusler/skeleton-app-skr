@@ -1,19 +1,27 @@
 package com.studio.skeleton
 
+import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.studio.skeleton.config.FeatureRegistry
 import com.studio.skeleton.core.app.AppContainer
 import com.studio.skeleton.core.navigation.AppNavHost
 import com.studio.skeleton.core.ui.components.AppScaffold
@@ -36,6 +44,28 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val isOnline by appContainer.connectivityObserver.isOnline
                 .collectAsStateWithLifecycle(initialValue = true)
+            val systemInDarkTheme = isSystemInDarkTheme()
+            val isDarkTheme = when (savedThemeMode) {
+                ThemeMode.SYSTEM -> systemInDarkTheme
+                ThemeMode.LIGHT -> false
+                ThemeMode.AMOLED_DARK -> true
+            }
+
+            DisposableEffect(isDarkTheme) {
+                val barStyle = if (isDarkTheme) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        scrim = AndroidColor.TRANSPARENT,
+                        darkScrim = AndroidColor.TRANSPARENT,
+                    )
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle,
+                )
+                onDispose {}
+            }
 
             AppTheme(themeMode = savedThemeMode) {
                 SkeletonApp(isOffline = !isOnline)
@@ -48,8 +78,25 @@ class MainActivity : ComponentActivity() {
 private fun SkeletonApp(
     isOffline: Boolean = false,
 ) {
-    AppScaffold(isOffline = isOffline) { innerPadding ->
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+
+    AppScaffold(
+        isOffline = isOffline,
+        destinations = FeatureRegistry.topLevelDestinations,
+        currentDestination = navBackStackEntry?.destination,
+        onDestinationSelected = { destination ->
+            navController.navigate(destination) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        },
+    ) { innerPadding ->
         AppNavHost(
+            navController = navController,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),

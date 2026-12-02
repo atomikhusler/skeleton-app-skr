@@ -1,6 +1,7 @@
 package com.studio.skeleton.core.navigation
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -18,48 +19,66 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.studio.skeleton.R
 import com.studio.skeleton.config.FeatureRegistry
+import com.studio.skeleton.core.ui.motion.AppMotion
 
 @Composable
 fun AppNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
-    destinations: List<AppDestination> = FeatureRegistry.destinations,
+    startDestination: Any = FeatureRegistry.topLevelDestinations.firstOrNull() ?: HomeRoute,
 ) {
-    val startDestination = destinations.firstOrNull()?.route ?: AppDestination.ROUTE_HOME
-
     NavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier,
+        enterTransition = AppMotion.enterTransition,
+        exitTransition = AppMotion.exitTransition,
+        popEnterTransition = AppMotion.popEnterTransition,
+        popExitTransition = AppMotion.popExitTransition,
     ) {
-        if (destinations.isEmpty()) {
-            composable(route = AppDestination.ROUTE_HOME) {
-                HomePlaceholderScreen()
-            }
-        } else {
-            destinations.forEach { destination ->
-                composable(route = destination.route) {
-                    destination.content()
-                }
-            }
+        composable<HomeRoute> {
+            DestinationPlaceholderScreen(
+                title = stringResource(R.string.nav_home),
+                subtitle = stringResource(R.string.home_placeholder_subtitle),
+                tag = "home_placeholder_screen",
+            )
+        }
+
+        composable<SettingsRoute> {
+            DestinationPlaceholderScreen(
+                title = stringResource(R.string.nav_settings),
+                subtitle = stringResource(R.string.settings_placeholder_subtitle),
+                tag = "settings_placeholder_screen",
+            )
         }
     }
 }
 
 @Composable
-private fun HomePlaceholderScreen() {
-    Box(
+private fun DestinationPlaceholderScreen(
+    title: String,
+    subtitle: String,
+    tag: String,
+) {
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
+            .padding(24.dp)
+            .testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         Text(
-            text = stringResource(R.string.app_name),
+            text = title,
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
-            modifier = Modifier.testTag("placeholder_app_name"),
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

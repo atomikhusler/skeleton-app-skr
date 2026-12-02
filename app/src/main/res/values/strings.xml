@@ -5,4 +5,9 @@
     <string name="state_error_title">Something went wrong</string>
     <string name="state_error_fallback_message">We couldn\'t load this right now. Please try again.</string>
     <string name="state_error_retry">Retry</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+    <string name="home_placeholder_subtitle">Your workspace is ready.</string>
+    <string name="settings_placeholder_subtitle">App preferences will appear here.</string>
+    <string name="cd_open_navigation_drawer">Open navigation menu</string>
 </resources>
