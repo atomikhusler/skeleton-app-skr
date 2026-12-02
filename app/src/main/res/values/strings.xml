@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">Skeleton</string>
     <string name="offline_mode">Offline mode</string>
+    <string name="state_loading_description">Loading content</string>
+    <string name="state_error_title">Something went wrong</string>
+    <string name="state_error_fallback_message">We couldn\'t load this right now. Please try again.</string>
+    <string name="state_error_retry">Retry</string>
 </resources>
