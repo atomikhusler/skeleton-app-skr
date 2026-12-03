@@ -1,6 +1,5 @@
 package com.studio.skeleton.features.example
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,25 +12,32 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,24 +46,31 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studio.skeleton.R
 import com.studio.skeleton.core.data.SampleItem
+import com.studio.skeleton.core.navigation.HomeRoute
+import com.studio.skeleton.core.ui.components.AppBottomSheet
 import com.studio.skeleton.core.ui.components.EmptyStateView
 import com.studio.skeleton.core.ui.components.ErrorStateView
 import com.studio.skeleton.core.ui.components.LoadingShimmer
+import com.studio.skeleton.core.ui.components.LocalBottomBarClearance
+import com.studio.skeleton.core.ui.components.LocalSnackbarHostState
+import com.studio.skeleton.core.ui.components.LocalTabReselectEvents
 import com.studio.skeleton.core.ui.haptics.rememberAppHaptics
-import com.studio.skeleton.core.ui.motion.AppMotion
 import com.studio.skeleton.core.ui.theme.AppTheme
+import com.studio.skeleton.core.ui.theme.LocalBorderAlpha
+import com.studio.skeleton.core.ui.theme.LocalReducedMotion
 import com.studio.skeleton.core.ui.theme.ThemeMode
+import com.studio.skeleton.core.ui.theme.tabularNumbers
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
 
-private val ItemCardShape = RoundedCornerShape(20.dp)
 private val FabShape = RoundedCornerShape(18.dp)
-private const val CardBorderAlpha = 0.25f
 
 @Composable
 fun ExampleScreen(
@@ -86,7 +99,29 @@ internal fun ExampleScreenContent(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberAppHaptics()
+    val snackbarHostState = LocalSnackbarHostState.current
+    val tabReselectEvents = LocalTabReselectEvents.current
+    val reducedMotion = LocalReducedMotion.current
+    val bottomBarClearance = LocalBottomBarClearance.current
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+
+    val itemDeletedMessage = stringResource(R.string.example_item_deleted)
+
+    LaunchedEffect(tabReselectEvents, listState, reducedMotion) {
+        tabReselectEvents.collect { route ->
+            if (route == HomeRoute &&
+                (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+            ) {
+                if (reducedMotion) {
+                    listState.scrollToItem(0)
+                } else {
+                    listState.animateScrollToItem(0)
+                }
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -107,7 +142,9 @@ internal fun ExampleScreenContent(
 
             ExampleUiState.Empty -> {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottomBarClearance),
                     contentAlignment = Alignment.Center,
                 ) {
                     EmptyStateView(
@@ -121,7 +158,9 @@ internal fun ExampleScreenContent(
 
             is ExampleUiState.Error -> {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottomBarClearance),
                     contentAlignment = Alignment.Center,
                 ) {
                     ErrorStateView(
@@ -134,9 +173,18 @@ internal fun ExampleScreenContent(
             is ExampleUiState.Content -> {
                 ExampleItemList(
                     items = uiState.items,
+                    listState = listState,
+                    bottomBarClearance = bottomBarClearance,
                     onDeleteItem = { id ->
                         haptics.tap()
                         onDeleteItem(id)
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(
+                                message = itemDeletedMessage,
+                                duration = SnackbarDuration.Short,
+                            )
+                        }
                     },
                 )
             }
@@ -152,7 +200,7 @@ internal fun ExampleScreenContent(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(end = 16.dp, bottom = bottomBarClearance + 16.dp)
                 .testTag("example_add_fab"),
         ) {
             Icon(
@@ -180,15 +228,19 @@ internal fun ExampleScreenContent(
 @Composable
 private fun ExampleItemList(
     items: List<SampleItem>,
+    listState: LazyListState,
+    bottomBarClearance: Dp,
     onDeleteItem: (Long) -> Unit,
 ) {
     val dateFormatter = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+    val borderAlpha = LocalBorderAlpha.current
 
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
@@ -197,11 +249,14 @@ private fun ExampleItemList(
                 start = 16.dp,
                 top = 16.dp,
                 end = 16.dp,
-                bottom = 96.dp,
+                bottom = bottomBarClearance + 88.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "example_header") {
+            item(
+                key = "example_header",
+                contentType = "header",
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -215,7 +270,7 @@ private fun ExampleItemList(
                     )
                     Text(
                         text = stringResource(R.string.example_items_count, items.size),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -224,6 +279,7 @@ private fun ExampleItemList(
             items(
                 items = items,
                 key = { it.id },
+                contentType = { "sample_item" },
             ) { item ->
                 val formattedDate = remember(item.createdAt) {
                     dateFormatter.format(Date(item.createdAt))
@@ -231,6 +287,7 @@ private fun ExampleItemList(
                 ExampleItemCard(
                     item = item,
                     formattedDate = formattedDate,
+                    borderAlpha = borderAlpha,
                     onDelete = { onDeleteItem(item.id) },
                     modifier = Modifier.animateItem(),
                 )
@@ -243,20 +300,20 @@ private fun ExampleItemList(
 private fun ExampleItemCard(
     item: SampleItem,
     formattedDate: String,
+    borderAlpha: Float,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .animateContentSize(animationSpec = AppMotion.contentSizeSpec)
             .testTag("example_item_card_${item.id}"),
-        shape = ItemCardShape,
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = CardBorderAlpha),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = borderAlpha),
         ),
     ) {
         Row(
@@ -279,7 +336,7 @@ private fun ExampleItemCard(
                 )
                 Text(
                     text = formattedDate,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -300,6 +357,7 @@ private fun ExampleItemCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddExampleItemDialog(
     onDismiss: () -> Unit,
@@ -308,16 +366,19 @@ private fun AddExampleItemDialog(
     var draftTitle by rememberSaveable { mutableStateOf("") }
     val canSave = draftTitle.trim().isNotEmpty()
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        title = {
+    AppBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(
                 text = stringResource(R.string.example_dialog_title),
                 style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-        },
-        text = {
+
             OutlinedTextField(
                 value = draftTitle,
                 onValueChange = { draftTitle = it },
@@ -328,42 +389,49 @@ private fun AddExampleItemDialog(
                     .fillMaxWidth()
                     .testTag("example_item_input"),
             )
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(draftTitle.trim()) },
-                enabled = canSave,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("example_dialog_save_button"),
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = stringResource(R.string.example_dialog_confirm))
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("example_dialog_cancel_button"),
+                ) {
+                    Text(text = stringResource(R.string.example_dialog_cancel))
+                }
+                Button(
+                    onClick = { onConfirm(draftTitle.trim()) },
+                    enabled = canSave,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("example_dialog_save_button"),
+                ) {
+                    Text(text = stringResource(R.string.example_dialog_confirm))
+                }
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("example_dialog_cancel_button"),
-            ) {
-                Text(text = stringResource(R.string.example_dialog_cancel))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Preview(showBackground = true, name = "Empty - AMOLED")
 @Composable
 private fun ExampleScreenEmptyPreview() {
     AppTheme(themeMode = ThemeMode.AMOLED_DARK, useDynamicColor = false) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            ExampleScreenContent(
-                uiState = ExampleUiState.Empty,
-                onAddItem = {},
-                onDeleteItem = {},
-                onRetry = {},
-            )
+        CompositionLocalProvider(
+            LocalSnackbarHostState provides remember { SnackbarHostState() },
+        ) {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                ExampleScreenContent(
+                    uiState = ExampleUiState.Empty,
+                    onAddItem = {},
+                    onDeleteItem = {},
+                    onRetry = {},
+                )
+            }
         }
     }
 }

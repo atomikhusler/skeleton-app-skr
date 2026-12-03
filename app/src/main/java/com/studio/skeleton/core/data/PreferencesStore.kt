@@ -65,6 +65,10 @@ class PreferencesStore(context: Context) {
         preferences[KEY_HAPTICS_ENABLED] ?: true
     }
 
+    val privacyShieldEnabled: Flow<Boolean> = safePreferences.map { preferences ->
+        preferences[KEY_PRIVACY_SHIELD_ENABLED] ?: false
+    }
+
     val hasCompletedOnboarding: Flow<Boolean> = safePreferences.map { preferences ->
         preferences[KEY_HAS_COMPLETED_ONBOARDING] ?: false
     }
@@ -109,6 +113,12 @@ class PreferencesStore(context: Context) {
         }
     }
 
+    suspend fun setPrivacyShieldEnabled(enabled: Boolean): SafeResult<Unit> = runSafe {
+        dataStore.edit { preferences ->
+            preferences[KEY_PRIVACY_SHIELD_ENABLED] = enabled
+        }
+    }
+
     suspend fun setOnboardingCompleted(completed: Boolean): SafeResult<Unit> = runSafe {
         dataStore.edit { preferences ->
             preferences[KEY_HAS_COMPLETED_ONBOARDING] = completed
@@ -128,6 +138,7 @@ class PreferencesStore(context: Context) {
         val KEY_HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
         val KEY_REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
         val KEY_HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        val KEY_PRIVACY_SHIELD_ENABLED = booleanPreferencesKey("privacy_shield_enabled")
         val KEY_HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
         val KEY_LAST_BACKUP_EPOCH_MS = longPreferencesKey("last_backup_epoch_ms")
     }

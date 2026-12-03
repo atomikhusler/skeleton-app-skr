@@ -3,6 +3,7 @@ package com.studio.skeleton
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,10 +65,20 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = false)
             val hapticsEnabled by appContainer.preferencesStore.hapticsEnabled
                 .collectAsStateWithLifecycle(initialValue = true)
+            val privacyShieldEnabled by appContainer.preferencesStore.privacyShieldEnabled
+                .collectAsStateWithLifecycle(initialValue = false)
             val hasCompletedOnboarding by appContainer.preferencesStore.hasCompletedOnboarding
                 .collectAsStateWithLifecycle(initialValue = null)
             val isOnline by appContainer.connectivityObserver.isOnline
                 .collectAsStateWithLifecycle(initialValue = true)
+
+            LaunchedEffect(privacyShieldEnabled) {
+                if (privacyShieldEnabled) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
 
             val systemInDarkTheme = isSystemInDarkTheme()
             val isDarkTheme = when (savedThemeMode) {

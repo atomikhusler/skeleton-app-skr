@@ -200,8 +200,24 @@ fun amoledColorSchemeFor(
         onError = Color(0xFF450A0A),
         errorContainer = AmoledDarkSemanticColors.negativeContainer,
         onErrorContainer = Color(0xFFFEE2E2),
-    )
+    ).toTrueAmoled(highContrast)
 }
+
+internal fun ColorScheme.toTrueAmoled(highContrast: Boolean): ColorScheme = copy(
+    background = Color(0xFF000000),
+    surface = Color(0xFF000000),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF070709),
+    surfaceContainer = Color(0xFF0C0C10),
+    surfaceContainerHigh = Color(0xFF14141A),
+    surfaceContainerHighest = Color(0xFF1C1C24),
+    surfaceVariant = Color(0xFF121217),
+    onBackground = if (highContrast) Color(0xFFFFFFFF) else Color(0xFFF2F2F7),
+    onSurface = if (highContrast) Color(0xFFFFFFFF) else Color(0xFFF2F2F7),
+    onSurfaceVariant = if (highContrast) Color(0xFFE2E5EE) else Color(0xFFA8ADB8),
+    outline = if (highContrast) Color(0xFFB4B9C6) else Color(0xFF5A5E68),
+    outlineVariant = if (highContrast) Color(0xFF7B8190) else Color(0xFF2A2D36),
+)
 
 private fun readableOn(background: Color): Color =
     if (background.luminance() > 0.45f) Color(0xFF0B0D12) else PureWhite

@@ -16,8 +16,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -46,11 +46,7 @@ fun AppTheme(
     val colorScheme = when {
         useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (isDarkTheme) {
-                dynamicDarkColorScheme(context).copy(
-                    background = Color.Black,
-                    surface = Color.Black,
-                    surfaceContainerLowest = Color.Black,
-                )
+                dynamicDarkColorScheme(context).toTrueAmoled(highContrast)
             } else {
                 dynamicLightColorScheme(context)
             }
@@ -63,6 +59,19 @@ fun AppTheme(
     val borderAlpha = if (highContrast) 0.60f else 0.25f
 
     val view = LocalView.current
+    val systemReducedMotion = remember(context, view.isInEditMode) {
+        if (view.isInEditMode) {
+            false
+        } else {
+            runCatching {
+                android.provider.Settings.Global.getFloat(
+                    context.contentResolver,
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f,
+                ) == 0f
+            }.getOrDefault(false)
+        }
+    }
     val backgroundArgb = colorScheme.background.toArgb()
     if (!view.isInEditMode) {
         DisposableEffect(isDarkTheme) {
@@ -94,7 +103,7 @@ fun AppTheme(
     CompositionLocalProvider(
         LocalSemanticColors provides semanticColors,
         LocalBorderAlpha provides borderAlpha,
-        LocalReducedMotion provides reducedMotion,
+        LocalReducedMotion provides (reducedMotion || systemReducedMotion),
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

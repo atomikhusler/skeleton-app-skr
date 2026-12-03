@@ -57,6 +57,11 @@
     <string name="settings_high_contrast_subtitle">Stronger borders and elevated legibility</string>
     <string name="settings_reduced_motion_title">Reduced motion (Battery Saver)</string>
     <string name="settings_reduced_motion_subtitle">Minimize animations for instant transitions</string>
+    <string name="settings_privacy_shield_title">Privacy Shield</string>
+    <string name="settings_privacy_shield_subtitle">Hide app in Recents &amp; block screenshots</string>
+    <string name="search_placeholder">Search…</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="example_item_deleted">Item deleted</string>
 
     <string name="settings_section_language">Language</string>
     <string name="settings_language_title">App language</string>

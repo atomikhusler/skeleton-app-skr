@@ -6,6 +6,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+val TabularNumberStyle: TextStyle = TextStyle(
+    fontFamily = FontFamily.Default,
+    fontFeatureSettings = "tnum",
+)
+
+fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
+
 internal val AppTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.Default,

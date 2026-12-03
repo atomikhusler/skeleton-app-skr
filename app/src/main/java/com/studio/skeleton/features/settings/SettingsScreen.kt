@@ -81,6 +81,7 @@ import com.studio.skeleton.R
 import com.studio.skeleton.config.AppConfig
 import com.studio.skeleton.core.app.AppContainer
 import com.studio.skeleton.core.data.SafeResult
+import com.studio.skeleton.core.ui.components.LocalBottomBarClearance
 import com.studio.skeleton.core.ui.haptics.rememberAppHaptics
 import com.studio.skeleton.core.ui.theme.AppAccent
 import com.studio.skeleton.core.ui.theme.AppTheme
@@ -121,6 +122,8 @@ fun SettingsScreen(
         .collectAsStateWithLifecycle(initialValue = false)
     val hapticsEnabled by preferencesStore.hapticsEnabled
         .collectAsStateWithLifecycle(initialValue = true)
+    val privacyShieldEnabled by preferencesStore.privacyShieldEnabled
+        .collectAsStateWithLifecycle(initialValue = false)
     val lastBackupEpochMs by preferencesStore.lastBackupEpochMs
         .collectAsStateWithLifecycle(initialValue = 0L)
 
@@ -185,6 +188,7 @@ fun SettingsScreen(
         highContrast = highContrast,
         reducedMotion = reducedMotion,
         hapticsEnabled = hapticsEnabled,
+        privacyShieldEnabled = privacyShieldEnabled,
         lastBackupEpochMs = lastBackupEpochMs,
         currentLanguageTag = currentLanguageTag,
         statusFeedback = statusFeedback,
@@ -214,6 +218,10 @@ fun SettingsScreen(
         onHapticsChanged = { enabled ->
             haptics.toggle(enabled)
             scope.launch { preferencesStore.setHapticsEnabled(enabled) }
+        },
+        onPrivacyShieldChanged = { enabled ->
+            haptics.toggle(enabled)
+            scope.launch { preferencesStore.setPrivacyShieldEnabled(enabled) }
         },
         onLanguageClick = {
             haptics.tap()
@@ -362,6 +370,7 @@ internal fun SettingsScreenContent(
     highContrast: Boolean = false,
     reducedMotion: Boolean = false,
     hapticsEnabled: Boolean,
+    privacyShieldEnabled: Boolean = false,
     lastBackupEpochMs: Long,
     currentLanguageTag: String?,
     statusFeedback: String?,
@@ -371,6 +380,7 @@ internal fun SettingsScreenContent(
     onHighContrastChanged: (Boolean) -> Unit = {},
     onReducedMotionChanged: (Boolean) -> Unit = {},
     onHapticsChanged: (Boolean) -> Unit,
+    onPrivacyShieldChanged: (Boolean) -> Unit = {},
     onLanguageClick: () -> Unit,
     onExportClick: () -> Unit,
     onImportClick: () -> Unit,
@@ -383,6 +393,7 @@ internal fun SettingsScreenContent(
     modifier: Modifier = Modifier,
 ) {
     val borderAlpha = LocalBorderAlpha.current
+    val bottomBarClearance = LocalBottomBarClearance.current
     val dynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val dateFormatter = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     val lastBackupLabel = if (lastBackupEpochMs <= 0L) {
@@ -409,7 +420,12 @@ internal fun SettingsScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp),
-            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = bottomBarClearance + 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "settings_header") {
@@ -546,6 +562,17 @@ internal fun SettingsScreenContent(
                         enabled = true,
                         onCheckedChange = onHapticsChanged,
                         tag = "settings_haptics_switch",
+                    )
+
+                    SettingsDivider()
+
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_privacy_shield_title),
+                        subtitle = stringResource(R.string.settings_privacy_shield_subtitle),
+                        checked = privacyShieldEnabled,
+                        enabled = true,
+                        onCheckedChange = onPrivacyShieldChanged,
+                        tag = "settings_privacy_shield_switch",
                     )
                 }
             }
